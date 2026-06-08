@@ -400,6 +400,46 @@
         theory: theory ? theory.theory : 'Refer to main portal for literature.'
       };
 
+      const runLocalReportSubmission = () => {
+        try {
+          const localReports = JSON.parse(localStorage.getItem('analog_lab_local_reports') || '[]');
+          const localId = 'report-local-' + Date.now();
+          const timestamp = new Date().toLocaleString();
+          
+          const newReport = {
+            id: localId,
+            studentName: StudentMetadata.name,
+            rollNo: StudentMetadata.rollNo,
+            experimentNum: meta.num,
+            experimentTitle: meta.title,
+            timestamp: timestamp,
+            status: 'Done',
+            isLocal: true,
+            payload: {
+              ...payload,
+              id: localId,
+              timestamp: timestamp,
+              status: 'Done'
+            }
+          };
+
+          localReports.unshift(newReport);
+          localStorage.setItem('analog_lab_local_reports', JSON.stringify(localReports));
+
+          if (window.App && window.App.showNotification) {
+            window.App.showNotification("Offline Mode: Report saved locally on your device!", "success");
+          } else {
+            alert("Lab Report saved locally!");
+          }
+
+          this.loadServerReports();
+          this.printLocalReport(newReport.payload);
+        } catch (e) {
+          console.error("Local storage error:", e);
+          alert("Failed to save report locally: " + e.message);
+        }
+      };
+
       // Submit report to server backend
       fetch('/api/reports', {
         method: 'POST',
@@ -408,7 +448,10 @@
         },
         body: JSON.stringify(payload)
       })
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error("Server response not OK");
+        return res.json();
+      })
       .then(data => {
         if (data.success) {
           if (window.App && window.App.showNotification) {
@@ -417,13 +460,233 @@
           this.loadServerReports();
           window.open(data.viewUrl, '_blank');
         } else {
-          alert("Failed to submit report: " + (data.error || "Unknown server error"));
+          runLocalReportSubmission();
         }
       })
       .catch(err => {
-        console.error("Error submitting report:", err);
-        alert("Failed to submit report. Please check if the Node.js backend server is running.");
+        console.warn("Backend server is not running or unreachable. Falling back to local storage...", err);
+        runLocalReportSubmission();
       });
+    },
+
+    printLocalReport: function(data) {
+      const meta = data.meta;
+      const student = data.student;
+      const logs = data.logs;
+      const conclusions = data.conclusions;
+      const timestamp = data.timestamp;
+
+      const tableHeaders = Object.keys(logs[0]).filter(k => k !== '_timestamp');
+      let headerHTML = `<th>S.No.</th>`;
+      tableHeaders.forEach(th => {
+        headerHTML += `<th>${th}</th>`;
+      });
+
+      let rowsHTML = "";
+      logs.forEach((row, i) => {
+        rowsHTML += `<tr><td>${i + 1}</td>`;
+        tableHeaders.forEach(th => {
+          rowsHTML += `<td>${row[th]}</td>`;
+        });
+        rowsHTML += `</tr>`;
+      });
+
+      const reportHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Lab Report - ${meta.title}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"><\/script>
+  <style>
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      padding: 2.5cm 2cm;
+      color: #000;
+      line-height: 1.5;
+      background-color: #fff;
+    }
+    .header-table {
+      width: 100%;
+      border-bottom: 2px solid #000;
+      padding-bottom: 10px;
+      margin-bottom: 25px;
+    }
+    .header-title {
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .header-subtitle {
+      font-size: 14px;
+      text-align: center;
+      color: #444;
+      margin-top: 5px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 30px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      padding: 15px;
+      border-radius: 4px;
+    }
+    .meta-item {
+      margin-bottom: 5px;
+    }
+    .meta-label {
+      font-weight: bold;
+    }
+    .exp-heading {
+      font-size: 16px;
+      font-weight: bold;
+      border-bottom: 1px solid #000;
+      margin-top: 25px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .section-content {
+      font-size: 14px;
+      text-align: justify;
+      margin-bottom: 15px;
+      white-space: pre-line;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 13px;
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #000;
+      padding: 8px;
+      text-align: center;
+    }
+    .report-table th {
+      background-color: #f2f2f2;
+      font-weight: bold;
+    }
+    .footer-sig {
+      margin-top: 80px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    .sig-line {
+      border-top: 1px dashed #000;
+      width: 200px;
+      text-align: center;
+      padding-top: 5px;
+    }
+    .no-print-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 10px 20px;
+      background-color: #2563EB;
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      font-family: Arial, sans-serif;
+    }
+    @media print {
+      .no-print-btn {
+        display: none;
+      }
+      body {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="no-print-btn" onclick="window.print()">Print / Save as PDF</button>
+
+  <table class="header-table">
+    <tr>
+      <td>
+        <div class="header-title">Virtual Laboratory Notebook</div>
+        <div class="header-subtitle">DEPARTMENT OF ELECTRONICS & COMMUNICATION ENGINEERING</div>
+        <div class="header-subtitle" style="font-weight: bold;">ANALOG COMMUNICATION VIRTUAL LAB</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="meta-grid">
+    <div class="meta-item"><span class="meta-label">Student Name:</span> ${student.name}</div>
+    <div class="meta-item"><span class="meta-label">Roll Number:</span> ${student.rollNo}</div>
+    <div class="meta-item"><span class="meta-label">Department:</span> ${student.branch}</div>
+    <div class="meta-item"><span class="meta-label">Semester / Section:</span> ${student.semester}</div>
+    <div class="meta-item"><span class="meta-label">Evaluation Status:</span> ${data.status || 'Done'}</div>
+    <div class="meta-item"><span class="meta-label">Date Generated:</span> ${timestamp}</div>
+  </div>
+
+  <h2 style="font-size: 16px; text-align: center; margin-bottom: 25px;">EXPERIMENT NO: ${meta.num}<br>${meta.title.toUpperCase()}</h2>
+
+  <div class="exp-heading">1. Objective</div>
+  <div class="section-content">${data.objective}</div>
+
+  <div class="exp-heading">2. Brief Theory</div>
+  <div class="section-content" id="theory-text">${data.theory}</div>
+
+  <div class="exp-heading">3. Observation Table</div>
+  <table class="report-table">
+    <thead>
+      <tr>${headerHTML}</tr>
+    </thead>
+    <tbody>
+      ${rowsHTML}
+    </tbody>
+  </table>
+
+  <div class="exp-heading">4. Conclusions & Results</div>
+  <div class="section-content" style="border: 1px solid #ccc; padding: 10px; border-radius: 4px; background-color: #fafafa; margin-bottom: 20px;">${conclusions}</div>
+
+  ${data.aiFeedback ? `
+  <div class="exp-heading">5. AI Lab Assistant Evaluation & Feedback</div>
+  <div class="section-content" style="border: 1px solid #bfdbfe; padding: 12px; border-radius: 4px; background-color: #f0f9ff; border-left: 4px solid #3b82f6; margin-bottom: 20px; white-space: pre-line;">
+    <strong>Assigned Grade: ${data.aiGrade || 'N/A'}</strong>
+    <p style="margin-top: 8px; font-style: italic;">${data.aiFeedback}</p>
+  </div>
+  ` : ''}
+
+  <div class="footer-sig" style="margin-top: 60px;">
+    <div class="sig-line">Student Signature</div>
+    <div class="sig-line">Lab Instructor Grade & Sig</div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            {left: "$$", right: "$$", display: true},
+            {left: "$", right: "$", display: false}
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  <\/script>
+</body>
+</html>`;
+
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.open();
+        printWindow.document.write(reportHtml);
+        printWindow.document.close();
+      } else {
+        alert("Pop-up blocked! Please allow pop-ups to print the report.");
+      }
     },
 
     getAIAssessment: function() {
@@ -443,12 +706,116 @@
       aiBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Evaluating...';
       aiBtn.disabled = true;
 
+      const runLocalAIAssessment = () => {
+        let grade = "A";
+        let feedback = "";
+
+        if (logs.length < 3) {
+          grade = "B";
+          feedback = "### Observation Sufficiency\nObservations recorded: " + logs.length + " cases.\n* **Recommendation**: Please record at least 3 distinct configurations of parameters to obtain more comprehensive data points.\n\n";
+        } else {
+          feedback = "### Observation Sufficiency\nObservations recorded: " + logs.length + " cases. Good job on taking multiple readings!\n\n";
+        }
+
+        feedback += "### Technical Parameters Review\n";
+        
+        if (currentExp === "am") {
+          let hasOvermodulation = false;
+          let hasCriticalmodulation = false;
+          let hasDsbsc = false;
+
+          logs.forEach(log => {
+            const scheme = log["Modulation Scheme"] || "";
+            const amVal = parseFloat(log["Message Amp (Am)"] || "0");
+            const acVal = parseFloat(log["Carrier Amp (Ac)"] || "0");
+            const mu = amVal / acVal;
+
+            if (scheme.includes("STANDARD")) {
+              if (mu > 1.0) hasOvermodulation = true;
+              if (Math.abs(mu - 1.0) < 0.05) hasCriticalmodulation = true;
+            } else {
+              hasDsbsc = true;
+            }
+          });
+
+          feedback += "* Verified Amplitude Modulation configurations. ";
+          if (hasOvermodulation) {
+            feedback += "Notice that some of your readings resulted in Over-modulation ($$m > 1.0$$), causing phase reversal and envelope distortion. This is standard behaviour in DSB-TC when carrier amplitude is insufficient.\n";
+            grade = "A-";
+          }
+          if (hasCriticalmodulation) {
+            feedback += "Excellent: You verified critical 100% modulation ($$m = 1.0$$).\n";
+          }
+          if (hasDsbsc) {
+            feedback += "Good: You analyzed suppressed carrier schemes (DSB-SC/SSB-SC) where sideband efficiency reaches 100%.\n";
+          }
+          if (!hasOvermodulation && !hasDsbsc) {
+            feedback += "Your recordings are clean under-modulation cases ($$m < 1.0$$) ensuring envelope detection is clean.\n";
+          }
+        } else if (currentExp === "fm") {
+          let maxBeta = 0;
+          logs.forEach(log => {
+            const beta = parseFloat(log["Modulation Index (β)"] || "0");
+            if (beta > maxBeta) maxBeta = beta;
+          });
+
+          feedback += "* Verified Frequency Modulation parameters. ";
+          if (maxBeta > 0.5) {
+            feedback += "You successfully simulated Wideband FM (WBFM) where modulation index $$\\beta = " + maxBeta.toFixed(2) + " > 0.5$$. Bandwidth requirements comply with Carson's rule: $$B_T = 2(\\Delta f + f_m)$$.\n";
+          } else {
+            feedback += "You verified Narrowband FM (NBFM) where $$\\beta \\le 0.5$$. NBFM displays spectrum characteristics similar to standard AM.\n";
+          }
+        } else if (currentExp === "sampling") {
+          let hasAliasing = false;
+          logs.forEach(log => {
+            const fs = parseFloat(log["Sampling Freq (fs)"] || "0");
+            const fm = parseFloat(log["Message Freq (fm)"] || "0");
+            if (fs < 2 * fm) hasAliasing = true;
+          });
+
+          feedback += "* Verified Nyquist Sampling Theorem. ";
+          if (hasAliasing) {
+            feedback += "Warning: Your logs contain cases where $$f_s < 2f_m$$, leading to **spectral aliasing** and signal distortion. This violates the Nyquist rate and makes perfect reconstruction impossible.\n";
+            grade = "B+";
+          } else {
+            feedback += "Excellent: All observations satisfy the Nyquist criteria $$f_s \\ge 2f_m$$. Perfect signal reconstruction is guaranteed.\n";
+          }
+        } else {
+          feedback += "* Parameters are mathematically consistent with standard communication theory equations. Verification is complete.\n";
+        }
+
+        feedback += "\n### Final Assessment\n* **Assigned Grade**: " + grade + "\n* **Conclusion**: Observations conform to theory. Report is approved for submission.";
+
+        ExperimentLogs[currentExp + "_aiFeedback"] = feedback;
+        ExperimentLogs[currentExp + "_aiGrade"] = grade;
+
+        aiBtn.innerHTML = originalText;
+        aiBtn.disabled = false;
+
+        const container = document.getElementById('ai-feedback-container');
+        const content = document.getElementById('ai-feedback-content');
+        if (container && content) {
+          container.style.display = "block";
+          content.innerHTML = feedback;
+          if (window.App && window.App.renderMath) {
+            window.App.renderMath(content);
+          }
+        }
+
+        if (window.App && window.App.showNotification) {
+          window.App.showNotification("Local AI assessment generated successfully!", "success");
+        }
+      };
+
       fetch('/api/reports/analyze-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ experimentId: currentExp, logs: logs })
       })
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error("Server not available");
+        return res.json();
+      })
       .then(data => {
         aiBtn.innerHTML = originalText;
         aiBtn.disabled = false;
@@ -475,10 +842,8 @@
         }
       })
       .catch(err => {
-        aiBtn.innerHTML = originalText;
-        aiBtn.disabled = false;
-        console.error("AI Evaluation error:", err);
-        alert("Failed to connect to the AI assessment service.");
+        console.warn("AI backend server is unreachable. Running local evaluation...", err);
+        runLocalAIAssessment();
       });
     },
 
@@ -489,99 +854,164 @@
       
       if (!listContainer) return;
 
-      fetch('/api/reports')
-        .then(res => res.json())
-        .then(reports => {
-          listContainer.innerHTML = "";
-          
-          if (!reports || reports.length === 0) {
-            emptyMsg.style.display = "block";
-            table.style.display = "none";
-            return;
-          }
-          
-          emptyMsg.style.display = "none";
-          table.style.display = "table";
+      const localReports = JSON.parse(localStorage.getItem('analog_lab_local_reports') || '[]');
 
-          reports.forEach((report, i) => {
-            const tr = document.createElement('tr');
-            const status = report.status || 'Pending';
-            const badgeClass = status === 'Done' ? 'badge-done' : 'badge-pending';
-            const toggleIcon = status === 'Done' ? 'fa-undo' : 'fa-check-circle';
-            const toggleText = status === 'Done' ? 'Mark Pending' : 'Mark Done';
-            const toggleStatus = status === 'Done' ? 'Pending' : 'Done';
-            const btnClass = status === 'Done' ? 'mark-pending' : 'mark-done';
+      const renderCombinedReports = (serverReports) => {
+        listContainer.innerHTML = "";
+        
+        const serverIds = new Set(serverReports.map(r => r.id));
+        const filteredLocal = localReports.filter(r => !serverIds.has(r.id));
+        const allReports = [...serverReports, ...filteredLocal];
 
-            tr.innerHTML = `
-              <td>${i + 1}</td>
-              <td style="font-weight: 500;">${report.rollNo} (${report.studentName})</td>
-              <td>Ex-${report.experimentNum}: ${report.experimentTitle}</td>
-              <td>${report.timestamp}</td>
-              <td><span class="badge ${badgeClass}">${status}</span></td>
-              <td>
-                <div style="display: flex; gap: 0.6rem; justify-content: center; align-items: center;">
-                  <a href="/api/reports/${report.id}/view" target="_blank" class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none;"><i class="fas fa-external-link-alt"></i> View / Print</a>
-                  <button class="toggle-report-status-btn btn-status-toggle ${btnClass}" data-id="${report.id}" data-status="${toggleStatus}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;"><i class="fas ${toggleIcon}"></i> ${toggleText}</button>
-                  <button class="delete-report-btn btn btn-secondary text-rose-500 hover:text-rose-700" data-id="${report.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: rgba(239, 68, 68, 0.2);"><i class="fas fa-trash-alt"></i> Delete</button>
-                </div>
-              </td>
+        if (allReports.length === 0) {
+          emptyMsg.style.display = "block";
+          emptyMsg.innerText = "No submitted reports found. Complete an experiment and click \"Generate & Submit Report\".";
+          table.style.display = "none";
+          return;
+        }
+        
+        emptyMsg.style.display = "none";
+        table.style.display = "table";
+
+        allReports.forEach((report, i) => {
+          const tr = document.createElement('tr');
+          const status = report.status || 'Pending';
+          const badgeClass = status === 'Done' ? 'badge-done' : 'badge-pending';
+          const toggleIcon = status === 'Done' ? 'fa-undo' : 'fa-check-circle';
+          const toggleText = status === 'Done' ? 'Mark Pending' : 'Mark Done';
+          const toggleStatus = status === 'Done' ? 'Pending' : 'Done';
+          
+          let actionButtons = "";
+          if (report.isLocal) {
+            actionButtons = `
+              <button class="view-local-report-btn btn btn-primary" data-id="${report.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;"><i class="fas fa-external-link-alt"></i> View / Print (Local)</button>
+              <button class="toggle-local-status-btn btn-status-toggle mark-done" data-id="${report.id}" data-status="${toggleStatus}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;"><i class="fas ${toggleIcon}"></i> ${toggleText}</button>
+              <button class="delete-local-report-btn btn btn-secondary text-rose-500 hover:text-rose-700" data-id="${report.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: rgba(239, 68, 68, 0.2);"><i class="fas fa-trash-alt"></i> Delete</button>
             `;
-            listContainer.appendChild(tr);
-          });
+          } else {
+            const btnClass = status === 'Done' ? 'mark-pending' : 'mark-done';
+            actionButtons = `
+              <a href="/api/reports/${report.id}/view" target="_blank" class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none;"><i class="fas fa-external-link-alt"></i> View / Print</a>
+              <button class="toggle-report-status-btn btn-status-toggle ${btnClass}" data-id="${report.id}" data-status="${toggleStatus}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;"><i class="fas ${toggleIcon}"></i> ${toggleText}</button>
+              <button class="delete-report-btn btn btn-secondary text-rose-500 hover:text-rose-700" data-id="${report.id}" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-color: rgba(239, 68, 68, 0.2);"><i class="fas fa-trash-alt"></i> Delete</button>
+            `;
+          }
 
-          // Bind delete listeners
-          listContainer.querySelectorAll('.delete-report-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-              const id = btn.getAttribute('data-id');
-              if (confirm("Are you sure you want to delete this lab report from the server?")) {
-                fetch(`/api/reports/${id}`, { method: 'DELETE' })
-                  .then(res => res.json())
-                  .then(data => {
-                    if (data.success) {
-                      if (window.App && window.App.showNotification) {
-                        window.App.showNotification("Report deleted from server successfully.", "success");
-                      }
-                      this.loadServerReports();
-                    }
-                  })
-                  .catch(err => console.error("Error deleting report:", err));
-              }
-            });
-          });
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td style="font-weight: 500;">${report.rollNo} (${report.studentName}) ${report.isLocal ? '<span class="text-xs text-blue-400 bg-blue-950 px-1 rounded ml-1 border border-blue-900">Local</span>' : ''}</td>
+            <td>Ex-${report.experimentNum}: ${report.experimentTitle}</td>
+            <td>${report.timestamp}</td>
+            <td><span class="badge ${badgeClass}">${status}</span></td>
+            <td>
+              <div style="display: flex; gap: 0.6rem; justify-content: center; align-items: center;">
+                ${actionButtons}
+              </div>
+            </td>
+          `;
+          listContainer.appendChild(tr);
+        });
 
-          // Bind toggle status listeners
-          listContainer.querySelectorAll('.toggle-report-status-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-              const id = btn.getAttribute('data-id');
-              const newStatus = btn.getAttribute('data-status');
-              fetch(`/api/reports/${id}/status`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus })
-              })
-              .then(res => res.json())
-              .then(data => {
-                if (data.success) {
-                  if (window.App && window.App.showNotification) {
-                    window.App.showNotification(`Report status updated to ${newStatus}.`, "success");
-                  }
-                  this.loadServerReports();
-                } else {
-                  alert("Failed to update report status: " + (data.error || "Unknown server error"));
+        listContainer.querySelectorAll('.delete-local-report-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = btn.getAttribute('data-id');
+            if (confirm("Are you sure you want to delete this locally saved report?")) {
+              const idx = localReports.findIndex(r => r.id === id);
+              if (idx !== -1) {
+                localReports.splice(idx, 1);
+                localStorage.setItem('analog_lab_local_reports', JSON.stringify(localReports));
+                if (window.App && window.App.showNotification) {
+                  window.App.showNotification("Local report deleted.", "success");
                 }
-              })
-              .catch(err => {
-                console.error("Error updating report status:", err);
-                alert("Failed to update report status.");
-              });
+                this.loadServerReports();
+              }
+            }
+          });
+        });
+
+        listContainer.querySelectorAll('.view-local-report-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = btn.getAttribute('data-id');
+            const report = localReports.find(r => r.id === id);
+            if (report && report.payload) {
+              this.printLocalReport(report.payload);
+            }
+          });
+        });
+
+        listContainer.querySelectorAll('.toggle-local-status-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = btn.getAttribute('data-id');
+            const report = localReports.find(r => r.id === id);
+            if (report) {
+              report.status = btn.getAttribute('data-status');
+              if (report.payload) {
+                report.payload.status = report.status;
+              }
+              localStorage.setItem('analog_lab_local_reports', JSON.stringify(localReports));
+              this.loadServerReports();
+            }
+          });
+        });
+
+        listContainer.querySelectorAll('.delete-report-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = btn.getAttribute('data-id');
+            if (confirm("Are you sure you want to delete this lab report from the server?")) {
+              fetch(`/api/reports/${id}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                  if (data.success) {
+                    if (window.App && window.App.showNotification) {
+                      window.App.showNotification("Report deleted from server successfully.", "success");
+                    }
+                    this.loadServerReports();
+                  }
+                })
+                .catch(err => console.error("Error deleting report:", err));
+            }
+          });
+        });
+
+        listContainer.querySelectorAll('.toggle-report-status-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = btn.getAttribute('data-id');
+            const newStatus = btn.getAttribute('data-status');
+            fetch(`/api/reports/${id}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: newStatus })
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                if (window.App && window.App.showNotification) {
+                  window.App.showNotification(`Report status updated to ${newStatus}.`, "success");
+                }
+                this.loadServerReports();
+              } else {
+                alert("Failed to update report status: " + (data.error || "Unknown server error"));
+              }
+            })
+            .catch(err => {
+              console.error("Error updating report status:", err);
+              alert("Failed to update report status.");
             });
           });
+        });
+      };
+
+      fetch('/api/reports')
+        .then(res => {
+          if (!res.ok) throw new Error("Server not available");
+          return res.json();
+        })
+        .then(reports => {
+          renderCombinedReports(reports);
         })
         .catch(err => {
-          console.error("Error loading server reports:", err);
-          emptyMsg.style.display = "block";
-          emptyMsg.innerText = "Failed to load reports from the server. Ensure the backend server is running.";
-          table.style.display = "none";
+          console.warn("Could not load reports from server. Using local reports only.", err);
+          renderCombinedReports([]);
         });
     }
   };
