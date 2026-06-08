@@ -1,0 +1,14 @@
+{
+  "name": "analog-communication-virtual-lab",
+  "version": "2.2.0",
+  "description": "Analog Communication Virtual Lab with Report Persistence Backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "author": "Antigravity",
+  "license": "ISC"
+}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analog Communication Virtual Lab</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- KaTeX CSS for Math Equations -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg viewBox="0 0 100 40" width="120" height="40" class="logo-svg">
+            <!-- Animated wave mockup -->
+            <path d="M 0,20 Q 15,5 30,20 T 60,20 T 90,20" fill="none" stroke="url(#logo-grad)" stroke-width="4" stroke-linecap="round"></path>
+            <defs>
+              <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00F2FE" />
+                <stop offset="100%" stop-color="#4FACFE" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="logo-text">WaveLab</span>
+        </div>
+        <span class="logo-subtext">Analog Communication</span>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-label">Core Lab</div>
+        <a href="#dashboard" class="nav-item active" data-target="dashboard">
+          <i class="fa-solid fa-house"></i> Dashboard Home
+        </a>
+
+        <div class="nav-label">Modulation Simulators</div>
+        <a href="#am" class="nav-item" data-target="am">
+          <i class="fa-solid fa-wave-square"></i> AM Modulation
+        </a>
+        <a href="#fm" class="nav-item" data-target="fm">
+          <i class="fa-solid fa-broadcast-tower"></i> FM Modulation
+        </a>
+        <a href="#sampling" class="nav-item" data-target="sampling">
+          <i class="fa-solid fa-chart-simple"></i> Sampling & Aliasing
+        </a>
+        <a href="#pcm" class="nav-item" data-target="pcm">
+          <i class="fa-solid fa-barcode"></i> PCM Simulator
+        </a>
+
+        <div class="nav-label">Tools & Analyzers</div>
+        <a href="#noise" class="nav-item" data-target="noise">
+          <i class="fa-solid fa-circle-nodes"></i> Noise & SNR Analyzer
+        </a>
+        <a href="#bw_calc" class="nav-item" data-target="bw_calc">
+          <i class="fa-solid fa-calculator"></i> Bandwidth Calculator
+        </a>
+        <a href="#mod_calc" class="nav-item" data-target="mod_calc">
+          <i class="fa-solid fa-percent"></i> Modulation Index
+        </a>
+
+        <div class="nav-label">Workbook & Assessment</div>
+        <a href="#workbook" class="nav-item" data-target="workbook">
+          <i class="fa-solid fa-book"></i> Experiment Mode
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-toggle-container">
+          <span class="theme-label"><i class="fa-solid fa-moon"></i> Dark Mode</span>
+          <button id="theme-toggle-btn" class="theme-toggle-switch">
+            <span class="theme-toggle-knob"></span>
+          </button>
+        </div>
+        <div class="version-info">
+          <span>v2.1 (PCA Project Spec)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top header bar -->
+      <header class="app-header">
+        <div class="header-left">
+          <h2 id="current-title" class="module-title">Dashboard Home</h2>
+        </div>
+        <div class="header-right">
+          <div class="system-status">
+            <span class="status-dot online"></span>
+            <span>Virtual Engine Active</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- App dynamic viewports wrapper -->
+      <div class="viewport-wrapper">
+        
+        <!-- ============================================== -->
+        <!-- DASHBOARD HOME VIEWPORT (Default) -->
+        <!-- ============================================== -->
+        <div id="view-dashboard" class="viewport active">
+          <div class="welcome-banner">
+            <div class="banner-content">
+              <h1>Analog Communication Virtual Laboratory</h1>
+              <p>An interactive, state-of-the-art simulation portal designed for Electronics and Communication Engineering students. Explore waveforms, analyze noise effects, verify sampling thresholds, and compile laboratory reports in real-time.</p>
+            </div>
+            <div class="banner-graphic">
+              <!-- Inline wave visualization SVG -->
+              <svg viewBox="0 0 200 100" width="150" height="75">
+                <path d="M10,50 C40,10 60,90 90,50 C120,10 140,90 170,50" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4"></path>
+                <path d="M10,50 C40,25 60,75 90,50 C120,25 140,75 170,50" fill="none" stroke="var(--color-accent)" stroke-width="2"></path>
+              </svg>
+            </div>
+          </div>
+
+          <h3 class="section-title">Available Lab Modules</h3>
+          <div class="dashboard-cards-grid">
+            
+            <div class="dashboard-card" data-route="am">
+              <div class="card-icon blue"><i class="fa-solid fa-wave-square"></i></div>
+              <h4 class="card-title">Amplitude Modulation</h4>
+              <p class="card-desc">Simulate Standard AM (DSB-TC), DSB-SC, and SSB-SC. Adjust frequencies/amplitudes and observe efficiency calculations.</p>
+              <span class="card-action">Launch Module <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+            <div class="dashboard-card" data-route="fm">
+              <div class="card-icon purple"><i class="fa-solid fa-broadcast-tower"></i></div>
+              <h4 class="card-title">Frequency Modulation</h4>
+              <p class="card-desc">Study carrier deviation, FM index, and Carson's rule. Visualize compressions and expansions in real-time FM waves.</p>
+              <span class="card-action">Launch Module <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+            <div class="dashboard-card" data-route="sampling">
+              <div class="card-icon orange"><i class="fa-solid fa-chart-simple"></i></div>
+              <h4 class="card-title">Sampling & Aliasing</h4>
+              <p class="card-desc">Verify the Nyquist theorem. Observe under-sampling aliasing distortions and recover signal via sinc interpolation.</p>
+              <span class="card-action">Launch Module <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+            <div class="dashboard-card" data-route="pcm">
+              <div class="card-icon emerald"><i class="fa-solid fa-barcode"></i></div>
+              <h4 class="card-title">Pulse Code Modulation</h4>
+              <p class="card-desc">Learn digitization step-by-step: Sampling, Quantization, Encoding to bitstream, and Staircase Reconstruction.</p>
+              <span class="card-action">Launch Module <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+            <div class="dashboard-card" data-route="noise">
+              <div class="card-icon red"><i class="fa-solid fa-circle-nodes"></i></div>
+              <h4 class="card-title">Noise & SNR Analyzer</h4>
+              <p class="card-desc">Inject Additive White Gaussian Noise (AWGN) into clean waves. Quantify signal degradation via dynamic SNR (dB) scales.</p>
+              <span class="card-action">Launch Module <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+            <div class="dashboard-card" data-route="workbook">
+              <div class="card-icon amber"><i class="fa-solid fa-book"></i></div>
+              <h4 class="card-title">Experiment Mode</h4>
+              <p class="card-desc">Record experimental parameter readouts, log tables, write conclusions, and download formatted ECE Lab Reports.</p>
+              <span class="card-action">Open Log Workbook <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- GENERIC SIMULATOR VIEWPORT -->
+        <!-- ============================================== -->
+        <div id="view-simulator" class="viewport">
+          <!-- Viewport Tab Navigation -->
+          <div class="tab-bar">
+            <button class="tab-item active" data-tab="simulation"><i class="fas fa-play"></i> Simulator Workspace</button>
+            <button class="tab-item" data-tab="theory"><i class="fas fa-book-reader"></i> Theory & Formulas</button>
+            <button class="tab-item" data-tab="procedure"><i class="fas fa-list-check"></i> Lab Procedure</button>
+            <button class="tab-item" data-tab="viva"><i class="fas fa-question-circle"></i> Viva Voce Quiz</button>
+          </div>
+
+          <!-- Dynamic Tabs Content -->
+          <div class="tab-panes">
+            <!-- TAB 1: Simulator Workspace -->
+            <div id="tab-simulation" class="tab-pane active">
+              <div id="simulator-container">
+                <!-- Loaded dynamically by simulators scripts -->
+              </div>
+            </div>
+
+            <!-- TAB 2: Theory -->
+            <div id="tab-theory" class="tab-pane">
+              <div class="glass-panel theory-rich-content">
+                <h3 class="section-title" id="theory-title">Experiment Theory</h3>
+                <div class="theory-grid-layout">
+                  <div class="theory-main-pane">
+                    <h4>Objective</h4>
+                    <p id="theory-objective-content" class="text-justify mb-4"></p>
+                    
+                    <h4>Theoretical Explanation</h4>
+                    <p id="theory-explanation-content" class="text-justify mb-4" style="white-space: pre-line;"></p>
+                  </div>
+                  <div class="theory-math-pane glass-panel">
+                    <h4 class="panel-title"><i class="fas fa-square-root-variable"></i> Mathematics & Formulas</h4>
+                    <div id="theory-formula-content" class="formula-container mt-2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: Procedure -->
+            <div id="tab-procedure" class="tab-pane">
+              <div class="glass-panel">
+                <h3 class="section-title">Laboratory Procedure</h3>
+                <div class="procedure-box" id="procedure-content" style="white-space: pre-line;"></div>
+                
+                <h4 style="margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: 1.05rem;">Observation Instructions</h4>
+                <div class="observation-box" id="observation-instruction-content" style="background: rgba(245, 158, 11, 0.06); border-left: 4px solid #F59E0B; padding: 1rem; border-radius: 4px;"></div>
+              </div>
+            </div>
+
+            <!-- TAB 4: Viva Voce -->
+            <div id="tab-viva" class="tab-pane">
+              <div class="glass-panel">
+                <h3 class="section-title">Viva Voce Assessment</h3>
+                <p class="text-slate-400 text-sm mb-4">Review these standard questions frequently asked during laboratory assessments and oral examinations.</p>
+                <div id="viva-container" class="viva-list">
+                  <!-- Loaded dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- WORKBOOK VIEWPORT (Experiment Mode) -->
+        <!-- ============================================== -->
+        <div id="view-workbook" class="viewport">
+          <div id="workbook-container">
+            <!-- Loaded dynamically by experiment.js -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- CDN scripts -->
+  <!-- KaTeX library for equation rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  
+  <!-- Chart.js library for graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Local modular JS scripts -->
+  <script src="theory.js"></script>
+  <script src="simulators/am.js"></script>
+  <script src="simulators/fm.js"></script>
+  <script src="simulators/sampling.js"></script>
+  <script src="simulators/pcm.js"></script>
+  <script src="simulators/noise.js"></script>
+  <script src="simulators/calculators.js"></script>
+  <script src="experiment.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Floating AI Chat Widget -->
+  <div class="ai-chat-widget" id="ai-chat-widget">
+    <button class="ai-chat-trigger" id="ai-chat-trigger" title="Ask AI Lab Tutor">
+      <i class="fas fa-robot"></i>
+      <span class="ai-pulse"></span>
+    </button>
+    <div class="ai-chat-window" id="ai-chat-window">
+      <div class="ai-chat-header">
+        <div class="ai-chat-title">
+          <i class="fas fa-graduation-cap"></i> AI Lab Tutor
+        </div>
+        <button class="ai-chat-close" id="ai-chat-close">&times;</button>
+      </div>
+      <div class="ai-chat-messages" id="ai-chat-messages">
+        <div class="chat-message ai">
+          Hello! I am your AI Lab Tutor. Ask me any questions about Amplitude Modulation, FM, Sampling, PCM, or Noise!
+        </div>
+      </div>
+      <div class="ai-chat-input-area">
+        <input type="text" id="ai-chat-input" placeholder="Type a question (e.g. What is Nyquist rate?)...">
+        <button id="ai-chat-send-btn"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
