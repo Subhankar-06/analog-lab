@@ -82,7 +82,7 @@ npm start
 
 ### Step 4: Open in Browser
 Open your web browser and go to:
-👉 **[http://localhost:8000/](http://localhost:8000/)**
+👉https://subhankar-06.github.io/analog-lab/
 
 ---
 
